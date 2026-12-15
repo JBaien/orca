@@ -35475,5 +35475,32 @@
       "hostAsleep": "{{host}} 已休眠。唤醒后，这些转发将恢复正常：在其上打开终端即可唤醒。",
       "hostNeedsUpdate": "需要先在 {{machine}} 上更新 {{host}}，这些转发才能正常工作。"
     }
+  },
+  "qoderCnCredits": {
+    "unitCredits": "积分",
+    "used": "已用",
+    "usedPercent": "已用 {{percent}}",
+    "errorAuth": "QoderCN 登录已过期，请重新登录 qodercli",
+    "errorNetwork": "无法连接 QoderCN 服务，请检查网络",
+    "errorUnexpected": "无法读取 QoderCN 积分",
+    "planTitle": "套餐内积分",
+    "quotaExceeded": "额度已用尽",
+    "planUnavailable": "未返回套餐积分",
+    "addOnTitle": "加量包积分",
+    "addOnNotEnabledDescription": "当前账户未开通加量包",
+    "orgTitle": "组织资源包",
+    "orgUnavailable": "不可用",
+    "dedicatedTitle": "独立资源包",
+    "ariaLabel": "QoderCN 剩余积分",
+    "errorShort": "积分获取失败",
+    "planShort": "套餐余量",
+    "unavailable": "不可用",
+    "addOnShort": "加量包",
+    "addOnNotEnabled": "未开通",
+    "tooltip": "QoderCN 积分余额",
+    "title": "QoderCN 剩余积分",
+    "updatedAt": "更新于 {{time}}",
+    "refresh": "刷新",
+    "retry": "重试"
   }
 }

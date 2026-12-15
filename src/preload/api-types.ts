@@ -97,6 +97,10 @@ import type {
 import type { LinkPreviewApi } from './api/link-preview/link-preview-api'
 import type { WorkspaceSessionApi } from './api/workspaces/workspace-session-api'
 import type {
+  QoderCnUsageRequestOptions,
+  QoderCnUsageSnapshot
+} from '../shared/qoder-cn/qoder-cn-usage-types'
+import type {
   FolderWorkspacesApi,
   SparsePresetsApi,
   WorktreeApi
@@ -194,6 +198,9 @@ export type PreloadApi = {
   runtime: RuntimeApi['runtime']
   runtimeEnvironments: RuntimeApi['runtimeEnvironments']
   rateLimits: RateLimitsApi
+  qoderCnUsage: {
+    get: (options?: QoderCnUsageRequestOptions) => Promise<QoderCnUsageSnapshot>
+  }
   opencodeGoCredentials: {
     getStatus: () => Promise<{ apiKeyConfigured: boolean }>
     saveApiKey: (key: string) => Promise<{ apiKeyConfigured: boolean }>
