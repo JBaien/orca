@@ -170,8 +170,11 @@ export class UsageLimitAccountHolds {
   attributionBinding = (id: string): UsageLimitAttributionBinding | undefined =>
     this.bindings.get(id)
 
+  movedForCut = (id: string, cut: HostUsageLimitCut & SwitchReset) =>
+    this.movedSince.get(id)?.cut === switchFreeIdentity(cut)
+
   moveBlocked = async (id: string, cut: HostUsageLimitCut): Promise<boolean> => {
-    if (this.movedSince.get(id)?.cut !== switchFreeIdentity(cut)) {
+    if (!this.movedForCut(id, cut)) {
       return false
     }
     const lf = this.bindings.get(id)?.launchFence
@@ -181,10 +184,7 @@ export class UsageLimitAccountHolds {
     )
   }
 
-  usableMoveLabel = (
-    id: string,
-    cut: { turnItemId: string; resetsAt?: number }
-  ): string | undefined => {
+  usableMoveLabel = (id: string, cut: Pick<HostUsageLimitCut, 'turnItemId' | 'resetsAt'>) => {
     const move = this.usableMoves.get(id)
     return move?.cut === switchFreeIdentity(cut) ? (move.label ?? undefined) : undefined
   }
