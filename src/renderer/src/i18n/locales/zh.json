@@ -35479,7 +35479,6 @@
   "qoderCnCredits": {
     "unitCredits": "积分",
     "used": "已用",
-    "usedPercent": "已用 {{percent}}",
     "errorAuth": "QoderCN 登录已过期，请重新登录 qodercli",
     "errorNetwork": "无法连接 QoderCN 服务，请检查网络",
     "errorUnexpected": "无法读取 QoderCN 积分",
@@ -35491,14 +35490,10 @@
     "orgTitle": "组织资源包",
     "orgUnavailable": "不可用",
     "dedicatedTitle": "独立资源包",
-    "ariaLabel": "QoderCN 剩余积分",
-    "errorShort": "积分获取失败",
-    "unavailable": "不可用",
-    "tooltip": "QoderCN 积分余额",
-    "title": "QoderCN 剩余积分",
+    "ariaLabel": "QoderCN 积分",
+    "title": "QoderCN 积分",
     "updatedAt": "更新于 {{time}}",
     "refresh": "刷新",
-    "retry": "重试",
-    "remainingShort": "剩余"
+    "retry": "重试"
   }
 }

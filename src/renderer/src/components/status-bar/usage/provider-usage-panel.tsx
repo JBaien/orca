@@ -104,6 +104,9 @@ export function ProviderIcon({
   provider: string
   size?: number
 }): React.JSX.Element {
+  if (provider === 'qoder-cn') {
+    return <AgentIcon agent="qoder-cn" size={size} />
+  }
   if (provider === 'codex') {
     return <OpenAIIcon size={size} />
   }

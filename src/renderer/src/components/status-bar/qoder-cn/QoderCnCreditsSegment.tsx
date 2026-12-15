@@ -1,36 +1,31 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { AlertTriangle, Coins, RotateCw } from 'lucide-react'
+import { AlertTriangle, RotateCw } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/class-names'
 import { useTranslate, type Translate } from '@/i18n/use-translate'
-import type {
-  QoderCnQuota,
-  QoderCnUsageSnapshot
-} from '../../../../../shared/qoder-cn/qoder-cn-usage-types'
+import { useAppStore } from '@/store/index'
+import {
+  getDisplayedUsagePercentage,
+  normalizeUsagePercentageDisplay,
+  type UsagePercentageDisplay
+} from '../../../../../shared/agent-usage/display/usage-percentage-display'
+import type { QoderCnUsageSnapshot } from '../../../../../shared/qoder-cn/qoder-cn-usage-types'
+import { normalizeStatusBarUsageMode } from '../../../../../shared/status-bar/status-bar-usage-mode'
 import { STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS } from '../composition/status-bar-context-menu-policy'
+import { ProviderIcon } from '../usage/provider-usage-panel'
+import {
+  formatBareUsagePercentage,
+  formatUsagePercentageLabel
+} from '../usage/usage-percentage-label'
+import { UsageBar } from '../usage/usage-meter'
+import { errorMessage, ReadyDetails } from './QoderCnCreditsDetails'
 
 const POLL_INTERVAL_MS = 5 * 60 * 1000
 
-function formatAmount(value: number): string {
-  if (!Number.isFinite(value)) {
-    return '0'
-  }
-  const rounded = Math.round(value * 100) / 100
-  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(2).replace(/\.?0+$/, '')
-}
-
-function formatPercent(ratio: number | undefined): string | null {
-  if (ratio === undefined || !Number.isFinite(ratio)) {
-    return null
-  }
-  const percent = Math.round(ratio * 1000) / 10
-  return `${percent}%`
-}
-
-function formatTotalRemainingPercent(
+function getAggregateQuota(
   snapshot: Extract<QoderCnUsageSnapshot, { status: 'ready' }>
-): string | null {
+): { used: number; total: number } | null {
   let remaining = 0
   let total = 0
   const addQuota = (quotaRemaining: number, quotaTotal: number): void => {
@@ -56,163 +51,55 @@ function formatTotalRemainingPercent(
   if (total <= 0) {
     return null
   }
-  return `${Math.round((remaining / total) * 100)}%`
+  return { used: Math.min(total, Math.max(0, total - remaining)), total }
 }
 
-function clampPercent(ratio: number | undefined): number {
-  if (ratio === undefined || !Number.isFinite(ratio)) {
-    return 0
-  }
-  return Math.min(100, Math.max(0, ratio * 100))
+function getAggregateUsedPercent(
+  snapshot: Extract<QoderCnUsageSnapshot, { status: 'ready' }>
+): number | null {
+  const aggregate = getAggregateQuota(snapshot)
+  return aggregate ? (aggregate.used / aggregate.total) * 100 : null
 }
 
-function unitLabel(unit: string, t: Translate): string {
-  return unit === 'credits' ? t('qoderCnCredits.unitCredits', 'credits') : unit
-}
-
-function QuotaCard({
-  title,
-  quota,
-  t,
-  warning,
-  muted = false
-}: {
-  title: string
-  quota: QoderCnQuota
-  t: Translate
-  warning?: string
-  muted?: boolean
-}): React.JSX.Element {
-  const percent = formatPercent(quota.percentage)
-  const width = clampPercent(quota.percentage)
-  return (
-    <div
-      className={cn('rounded-md border border-border bg-secondary/40 p-2.5', muted && 'opacity-70')}
-    >
-      <div className="flex items-center justify-between gap-2 text-xs">
-        <span className="truncate font-medium">{title}</span>
-        {warning ? (
-          <span className="shrink-0 text-[10px] font-medium text-status-warning-text">
-            {warning}
-          </span>
-        ) : null}
-      </div>
-      <div className="mt-1 flex items-baseline gap-1.5">
-        <span className="text-lg leading-none font-semibold tabular-nums">
-          {formatAmount(quota.remaining)}
-        </span>
-        <span className="text-[11px] text-muted-foreground tabular-nums">
-          / {formatAmount(quota.total)} {unitLabel(quota.unit, t)}
-        </span>
-      </div>
-      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-border">
-        <div className="h-full rounded-full bg-primary" style={{ width: `${width}%` }} />
-      </div>
-      <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-muted-foreground tabular-nums">
-        <span>
-          {t('qoderCnCredits.used', 'Used')} {formatAmount(quota.used)}
-        </span>
-        {percent ? (
-          <span>{t('qoderCnCredits.usedPercent', '{{percent}} used', { percent })}</span>
-        ) : null}
-      </div>
-    </div>
-  )
-}
-
-function errorMessage(errorCode: 'auth' | 'network' | 'unexpected', t: Translate): string {
-  if (errorCode === 'auth') {
-    return t('qoderCnCredits.errorAuth', 'QoderCN login expired. Sign in again with qodercli.')
-  }
-  if (errorCode === 'network') {
-    return t(
-      'qoderCnCredits.errorNetwork',
-      'Could not reach QoderCN. Check your network connection.'
-    )
-  }
-  return t('qoderCnCredits.errorUnexpected', 'Could not read QoderCN credits.')
-}
-
-function ReadyDetails({
-  snapshot,
+function ChipPercentage({
+  usedPercent,
+  display,
+  compactBar,
   t
 }: {
-  snapshot: Extract<QoderCnUsageSnapshot, { status: 'ready' }>
+  usedPercent: number
+  display: UsagePercentageDisplay
+  compactBar: boolean
   t: Translate
 }): React.JSX.Element {
-  const org = snapshot.orgResourcePackage
-  const orgQuota: QoderCnQuota | null = org
-    ? {
-        total: org.cap ?? org.used + org.remaining,
-        used: org.used,
-        remaining: org.remaining,
-        unit: org.unit,
-        ...(org.percentage !== undefined ? { percentage: org.percentage } : {})
-      }
-    : null
+  const text = formatBareUsagePercentage(usedPercent, display, t)
+  if (!compactBar) {
+    return <span className="tabular-nums">{text}</span>
+  }
+  const value = String(getDisplayedUsagePercentage(usedPercent, display))
+  const at = text.indexOf(value)
+  const unit = (part: string) =>
+    part.trim() ? <span className="text-[0.82em] opacity-70">{part}</span> : part
   return (
-    <div className="space-y-2">
-      {snapshot.planQuota ? (
-        <QuotaCard
-          title={t('qoderCnCredits.planTitle', 'Plan credits')}
-          quota={snapshot.planQuota}
-          t={t}
-          warning={
-            snapshot.isQuotaExceeded
-              ? t('qoderCnCredits.quotaExceeded', 'Quota used up')
-              : undefined
-          }
-        />
+    <span className="tabular-nums">
+      {at === -1 ? (
+        <span className="text-foreground">{text}</span>
       ) : (
-        <div className="rounded-md border border-dashed border-border p-2.5 text-[11px] text-muted-foreground">
-          {t('qoderCnCredits.planUnavailable', 'No plan credit balance returned.')}
-        </div>
+        <span className="text-foreground">
+          {unit(text.slice(0, at))}
+          {value}
+          {unit(text.slice(at + value.length))}
+        </span>
       )}
-      {snapshot.addOnQuota ? (
-        <QuotaCard
-          title={t('qoderCnCredits.addOnTitle', 'Add-on credits')}
-          quota={snapshot.addOnQuota}
-          t={t}
-        />
-      ) : (
-        <div className="rounded-md border border-dashed border-border p-2.5">
-          <div className="text-xs font-medium">
-            {t('qoderCnCredits.addOnTitle', 'Add-on credits')}
-          </div>
-          <div className="mt-1 text-[11px] text-muted-foreground">
-            {t('qoderCnCredits.addOnNotEnabledDescription', 'No add-on credit pack is active.')}
-          </div>
-        </div>
-      )}
-      {orgQuota ? (
-        <QuotaCard
-          title={t('qoderCnCredits.orgTitle', 'Organization resource pack')}
-          quota={orgQuota}
-          t={t}
-          warning={!org?.available ? t('qoderCnCredits.orgUnavailable', 'Unavailable') : undefined}
-        />
-      ) : null}
-      {snapshot.dedicatedResourcePackages.map((pkg, index) => (
-        <QuotaCard
-          key={pkg.id ?? `${pkg.name ?? 'dedicated'}-${index}`}
-          title={
-            pkg.name ?? pkg.id ?? t('qoderCnCredits.dedicatedTitle', 'Dedicated resource pack')
-          }
-          quota={pkg}
-          t={t}
-          muted={pkg.available === false}
-          warning={
-            pkg.available === false ? t('qoderCnCredits.orgUnavailable', 'Unavailable') : undefined
-          }
-        />
-      ))}
-    </div>
+    </span>
   )
 }
 
 export const QoderCnCreditsSegment = React.memo(
   function QoderCnCreditsSegment(): React.JSX.Element | null {
     const t = useTranslate()
+    const display = normalizeUsagePercentageDisplay(useAppStore((s) => s.usagePercentageDisplay))
+    const usageMode = normalizeStatusBarUsageMode(useAppStore((s) => s.statusBarUsageMode))
     const [snapshot, setSnapshot] = useState<QoderCnUsageSnapshot | null>(null)
     const [refreshing, setRefreshing] = useState(false)
     const [open, setOpen] = useState(false)
@@ -271,11 +158,17 @@ export const QoderCnCreditsSegment = React.memo(
     }
 
     const ready = snapshot.status === 'ready' ? snapshot : null
-    const totalPercent = ready ? formatTotalRemainingPercent(ready) : null
-    const triggerLabel =
-      snapshot.status === 'ready'
-        ? t('qoderCnCredits.ariaLabel', 'QoderCN remaining credits')
-        : `${t('qoderCnCredits.ariaLabel', 'QoderCN remaining credits')}: ${t('qoderCnCredits.errorShort', 'Unable to load credits')}`
+    const aggregateUsedPercent = ready ? getAggregateUsedPercent(ready) : null
+    const compactBar = usageMode === 'compact'
+    const chipClass = compactBar
+      ? 'inline-flex items-center gap-[5px]'
+      : 'inline-flex items-center gap-1.5'
+    const chipTitle =
+      snapshot.status === 'error'
+        ? `QoderCN: ${errorMessage(snapshot.errorCode, t)}`
+        : aggregateUsedPercent !== null
+          ? `QoderCN ${formatUsagePercentageLabel(aggregateUsedPercent, display, t)}`
+          : t('qoderCnCredits.ariaLabel', 'QoderCN credits')
     const updatedTime = new Date(snapshot.updatedAt).toLocaleTimeString([], {
       hour: '2-digit',
       minute: '2-digit'
@@ -298,37 +191,39 @@ export const QoderCnCreditsSegment = React.memo(
                 type="button"
                 data-qoder-cn-credits-trigger=""
                 {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
-                aria-label={triggerLabel}
-                className="relative inline-flex items-center gap-1.5 cursor-pointer rounded px-1 py-0.5 hover:bg-accent/70"
+                aria-label={chipTitle}
+                className={cn(
+                  chipClass,
+                  'relative cursor-pointer rounded px-1 py-0.5 hover:bg-accent/70'
+                )}
               >
-                <Coins
-                  className={cn(
-                    'size-3',
-                    snapshot.status === 'error'
-                      ? 'text-status-warning-text'
-                      : 'text-muted-foreground'
-                  )}
-                />
-                <span className="text-[11px] font-medium text-muted-foreground">QoderCN</span>
-                {snapshot.status === 'ready' ? (
-                  <>
-                    <span className="text-[11px] text-muted-foreground">
-                      {t('qoderCnCredits.remainingShort', 'Remaining')}
-                    </span>
-                    <span className="text-[11px] tabular-nums text-foreground">
-                      {totalPercent ?? t('qoderCnCredits.unavailable', 'N/A')}
-                    </span>
-                  </>
+                <ProviderIcon provider="qoder-cn" size={12} />
+                {snapshot.status === 'error' ? (
+                  <AlertTriangle size={11} className="shrink-0 text-status-warning-text" />
+                ) : aggregateUsedPercent === null ? (
+                  <span className="text-muted-foreground">--</span>
                 ) : (
-                  <span className="text-[11px] text-status-warning-text">
-                    {t('qoderCnCredits.errorShort', 'Unable to load credits')}
-                  </span>
+                  <>
+                    {!compactBar ? (
+                      <UsageBar
+                        usedPercent={aggregateUsedPercent}
+                        display={display}
+                        className="h-[6px] w-[48px] shrink-0"
+                      />
+                    ) : null}
+                    <ChipPercentage
+                      usedPercent={aggregateUsedPercent}
+                      display={display}
+                      compactBar={compactBar}
+                      t={t}
+                    />
+                  </>
                 )}
               </button>
             </PopoverTrigger>
           </TooltipTrigger>
           <TooltipContent side="top" sideOffset={6}>
-            {t('qoderCnCredits.tooltip', 'QoderCN credit balances')}
+            {chipTitle}
           </TooltipContent>
         </Tooltip>
         <PopoverContent
@@ -342,7 +237,7 @@ export const QoderCnCreditsSegment = React.memo(
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="text-xs font-medium">
-                {t('qoderCnCredits.title', 'QoderCN remaining credits')}
+                {t('qoderCnCredits.title', 'QoderCN credits')}
               </div>
               <div className="mt-0.5 text-[10px] text-muted-foreground tabular-nums">
                 {t('qoderCnCredits.updatedAt', 'Updated {{time}}', { time: updatedTime })}
@@ -381,7 +276,7 @@ export const QoderCnCreditsSegment = React.memo(
                 </button>
               </div>
             ) : ready ? (
-              <ReadyDetails snapshot={ready} t={t} />
+              <ReadyDetails snapshot={ready} t={t} display={display} />
             ) : null}
           </div>
         </PopoverContent>
