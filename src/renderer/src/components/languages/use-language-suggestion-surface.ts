@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
+import { useAppStore } from '@/store'
 
-export function isLanguageSuggestionSurfaceBlocked(): boolean {
+function isLanguageSuggestionDomBlocked(): boolean {
   return (
     document.visibilityState !== 'visible' ||
     document.body.hasAttribute('data-onboarding-overlay-open') ||
@@ -9,6 +10,10 @@ export function isLanguageSuggestionSurfaceBlocked(): boolean {
       ':scope > [data-radix-popper-content-wrapper], :scope > [data-slot="popover-content"], :scope > [data-radix-menu-content]'
     ) !== null
   )
+}
+
+export function isLanguageSuggestionSurfaceBlocked(): boolean {
+  return isLanguageSuggestionDomBlocked() || useAppStore.getState().activeContextualTourId !== null
 }
 
 function subscribe(listener: () => void): () => void {
@@ -26,5 +31,7 @@ function subscribe(listener: () => void): () => void {
 }
 
 export function useLanguageSuggestionSurfaceBlocked(): boolean {
-  return useSyncExternalStore(subscribe, isLanguageSuggestionSurfaceBlocked, () => true)
+  const domBlocked = useSyncExternalStore(subscribe, isLanguageSuggestionDomBlocked, () => true)
+  const tourActive = useAppStore((s) => s.activeContextualTourId !== null)
+  return domBlocked || tourActive
 }
