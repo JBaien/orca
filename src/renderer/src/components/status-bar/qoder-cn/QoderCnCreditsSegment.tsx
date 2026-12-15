@@ -28,6 +28,14 @@ function formatPercent(ratio: number | undefined): string | null {
   return `${percent}%`
 }
 
+function formatRemainingPercent(remaining: number, total: number): string {
+  if (!Number.isFinite(remaining) || !Number.isFinite(total) || total <= 0) {
+    return '0%'
+  }
+  const ratio = Math.min(1, Math.max(0, remaining / total))
+  return `${Math.round(ratio * 100)}%`
+}
+
 function clampPercent(ratio: number | undefined): number {
   if (ratio === undefined || !Number.isFinite(ratio)) {
     return 0
@@ -242,6 +250,7 @@ export const QoderCnCreditsSegment = React.memo(
     const ready = snapshot.status === 'ready' ? snapshot : null
     const plan = ready?.planQuota ?? null
     const addOn = ready?.addOnQuota ?? null
+    const org = ready?.orgResourcePackage ?? null
     const triggerLabel =
       snapshot.status === 'ready'
         ? t('qoderCnCredits.ariaLabel', 'QoderCN remaining credits')
@@ -282,30 +291,47 @@ export const QoderCnCreditsSegment = React.memo(
                 <span className="text-[11px] font-medium text-muted-foreground">QoderCN</span>
                 {snapshot.status === 'ready' ? (
                   <>
-                    {plan ? (
-                      <span className="text-[11px] tabular-nums text-muted-foreground">
-                        {t('qoderCnCredits.planShort', 'Plan')} {formatAmount(plan.remaining)}/
-                        {formatAmount(plan.total)}
-                      </span>
-                    ) : (
-                      <span className="text-[11px] text-muted-foreground">
+                    <span className="text-[11px] tabular-nums">
+                      <span className="text-muted-foreground">
                         {t('qoderCnCredits.planShort', 'Plan')}{' '}
-                        {t('qoderCnCredits.unavailable', 'N/A')}
                       </span>
-                    )}
+                      <span className="text-foreground">
+                        {plan
+                          ? formatRemainingPercent(plan.remaining, plan.total)
+                          : t('qoderCnCredits.unavailable', 'N/A')}
+                      </span>
+                    </span>
                     <span className="text-muted-foreground/50" aria-hidden="true">
                       ·
                     </span>
-                    <span
-                      className={cn(
-                        'text-[11px] tabular-nums',
-                        addOn ? 'text-muted-foreground' : 'text-muted-foreground/80'
-                      )}
-                    >
-                      {addOn
-                        ? `${t('qoderCnCredits.addOnShort', 'Add-on')} ${formatAmount(addOn.remaining)}/${formatAmount(addOn.total)}`
-                        : `${t('qoderCnCredits.addOnShort', 'Add-on')} ${t('qoderCnCredits.addOnNotEnabled', 'Not enabled')}`}
+                    <span className="text-[11px] tabular-nums">
+                      <span className="text-muted-foreground">
+                        {t('qoderCnCredits.addOnShort', 'Add-on')}{' '}
+                      </span>
+                      <span className={addOn ? 'text-foreground' : 'text-muted-foreground/80'}>
+                        {addOn
+                          ? formatRemainingPercent(addOn.remaining, addOn.total)
+                          : t('qoderCnCredits.addOnNotEnabled', 'Not enabled')}
+                      </span>
                     </span>
+                    {org ? (
+                      <>
+                        <span className="text-muted-foreground/50" aria-hidden="true">
+                          ·
+                        </span>
+                        <span className="text-[11px] tabular-nums">
+                          <span className="text-muted-foreground">
+                            {t('qoderCnCredits.orgShort', 'Org pack')}{' '}
+                          </span>
+                          <span className="text-foreground">
+                            {formatRemainingPercent(
+                              org.remaining,
+                              org.cap ?? org.used + org.remaining
+                            )}
+                          </span>
+                        </span>
+                      </>
+                    ) : null}
                   </>
                 ) : (
                   <span className="text-[11px] text-status-warning-text">
@@ -321,7 +347,7 @@ export const QoderCnCreditsSegment = React.memo(
         </Tooltip>
         <PopoverContent
           side="top"
-          align="end"
+          align="start"
           sideOffset={8}
           {...STATUS_BAR_CONTEXT_MENU_EXEMPT_PROPS}
           className="w-80 max-w-[calc(100vw-2rem)] p-3"

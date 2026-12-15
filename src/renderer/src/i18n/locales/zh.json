@@ -35501,6 +35501,7 @@
     "title": "QoderCN 剩余积分",
     "updatedAt": "更新于 {{time}}",
     "refresh": "刷新",
-    "retry": "重试"
+    "retry": "重试",
+    "orgShort": "组织资源包"
   }
 }

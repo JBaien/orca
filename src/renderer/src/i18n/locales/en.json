@@ -35544,6 +35544,7 @@
     "title": "QoderCN remaining credits",
     "updatedAt": "Updated {{time}}",
     "refresh": "Refresh",
-    "retry": "Retry"
+    "retry": "Retry",
+    "orgShort": "Org pack"
   }
 }
