@@ -35493,15 +35493,12 @@
     "dedicatedTitle": "独立资源包",
     "ariaLabel": "QoderCN 剩余积分",
     "errorShort": "积分获取失败",
-    "planShort": "套餐余量",
     "unavailable": "不可用",
-    "addOnShort": "加量包",
-    "addOnNotEnabled": "未开通",
     "tooltip": "QoderCN 积分余额",
     "title": "QoderCN 剩余积分",
     "updatedAt": "更新于 {{time}}",
     "refresh": "刷新",
     "retry": "重试",
-    "orgShort": "组织资源包"
+    "remainingShort": "剩余"
   }
 }

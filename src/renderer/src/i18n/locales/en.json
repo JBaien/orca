@@ -35536,15 +35536,12 @@
     "dedicatedTitle": "Dedicated resource pack",
     "ariaLabel": "QoderCN remaining credits",
     "errorShort": "Unable to load credits",
-    "planShort": "Plan",
     "unavailable": "N/A",
-    "addOnShort": "Add-on",
-    "addOnNotEnabled": "Not enabled",
     "tooltip": "QoderCN credit balances",
     "title": "QoderCN remaining credits",
     "updatedAt": "Updated {{time}}",
     "refresh": "Refresh",
     "retry": "Retry",
-    "orgShort": "Org pack"
+    "remainingShort": "Remaining"
   }
 }
