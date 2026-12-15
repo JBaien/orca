@@ -223,6 +223,9 @@ function withListedModel(
   if (!unlistedChatModel || !model || session.options.appliedInput.get('model') === model) {
     return options
   }
+  if (session.options.listsRawModel(model)) {
+    return options
+  }
   const { models } = session.options.read()
   const listed = models.map((entry) => entry.id)
   if (listed.includes(chatModelIds?.get(model) ?? model)) {

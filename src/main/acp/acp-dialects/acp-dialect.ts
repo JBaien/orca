@@ -323,7 +323,7 @@ export type AcpDialect = {
     params: unknown
   ): { sessionId: string; promptId: string; stopReason: string } | undefined
   contextWindow?(models: unknown): number | undefined
-  modelEfforts?(model: ModelInfo): AcpAdvertisedEfforts
+  modelEfforts?(model: ModelInfo): AcpAdvertisedEfforts | undefined
   /** Efforts of listed model families that `models` advertises only as per-effort variants, and of
    *  `modelOption` choices that group those variants. */
   familyEfforts?(
@@ -397,6 +397,10 @@ export type AcpDialect = {
   compactCommand?: string
   /** Orca's catalog ids (the agent CLI's) its chat server names differently, as the server's ids. */
   chatModelIds?: ReadonlyMap<string, string>
+  /** Orca-facing id for a listed model whose server option value is an internal key. */
+  canonicalModelId?(model: { id: string; label: string }): string
+  /** The server's option value for an Orca-facing model id, given its raw listed models. */
+  serverModelId?(value: string, listed: readonly { id: string; label: string }[]): string
   /** The CLI's `model#variant` is `model/variant` on the chat server's model option. */
   chatModelSplitsVariant?: true
   /** Resolves a CLI model id or name the chat server does not list to a listed model plus its

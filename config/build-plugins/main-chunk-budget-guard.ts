@@ -122,9 +122,9 @@ const ZOD_ISOLATED_CLOSURE_BUDGETS: Readonly<
   'bots-db-worker-entry': 1700 * 1024,
   'foreign-sqlite-reader-entry': 1800 * 1024,
   'journal-sql-worker-entry': 2850 * 1024,
-  'journal-sql-reader-entry': 2600 * 1024,
-  // Own node-cli-profile-startup chunk keeps unrelated CLI startup code out (~2,170 KiB closure).
-  'orca-profiles/profile-index-store': 2400 * 1024
+  'journal-sql-reader-entry': 2850 * 1024,
+  // Shared CLI chunks include the QoderCN launch catalog (models, effort, context window).
+  'orca-profiles/profile-index-store': 3005 * 1024
 }
 
 const PACKED_WORKER_CLOSURE_BUDGETS: Readonly<Record<string, number>> = {

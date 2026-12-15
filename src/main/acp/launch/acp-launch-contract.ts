@@ -24,6 +24,9 @@ import type { AcpStructuredLaunch, AcpToolFreeStore } from './acp-structured-lau
 import type * as acpProtocol from '../generated/acp-protocol.generated'
 import type { AcpAuthErrorClassifier } from './acp-auth-error-classifier'
 import type { AcpConversationBackend } from './acp-conversation-backend-contract'
+import type { AcpSharedServerRetireScope } from './acp-shared-server-retire-identity'
+export { matchesSharedServerRetireIdentity } from './acp-shared-server-retire-identity'
+export type { AcpSharedServerRetireScope } from './acp-shared-server-retire-identity'
 
 export type AcpSessionCompactionRun = {
   launch: Pick<AcpStructuredLaunch, 'command' | 'prefixArgs' | 'env' | 'envToDelete'>
@@ -56,34 +59,6 @@ export type AcpPreparedLogin = { key: string; target: string; failure?: string }
 /** `foreign`: the launch runs on another home or credential store than the login saved accounts
  *  swap, so none names its login and no switch moves it. */
 export type AcpPreparedAccount = AcpPreparedLogin | { foreign: true }
-
-export type AcpSharedServerRetireScope =
-  | 'direct'
-  | 'all'
-  | 'auth'
-  | { accountKey: string }
-  | { exceptAccountKey: string }
-
-/** Whether a process login identity falls under a login-invalidation retirement scope. */
-export function matchesSharedServerRetireIdentity(
-  accountKey: string | undefined,
-  hasLoginRevision: boolean,
-  scope: AcpSharedServerRetireScope
-): boolean {
-  if (scope === 'auth') {
-    return true
-  }
-  if (scope === 'direct') {
-    return hasLoginRevision
-  }
-  if (scope === 'all') {
-    return accountKey !== undefined || hasLoginRevision
-  }
-  if ('accountKey' in scope) {
-    return accountKey === scope.accountKey
-  }
-  return (accountKey !== undefined || hasLoginRevision) && accountKey !== scope.exceptAccountKey
-}
 
 export type AcpSharedServerArgsResolver = (input: {
   command: string
@@ -137,6 +112,7 @@ export type AcpLaunchSpec = AcpToolFreeStore & {
     pluginDirs: readonly string[]
     additionalDirs?: readonly string[]
     model?: string
+    contextWindow?: string
   }): string[]
   /** Filters user `agentDefaultArgs` down to flags compatible with this ACP server subcommand. */
   userLaunchArgs?(
@@ -154,6 +130,8 @@ export type AcpLaunchSpec = AcpToolFreeStore & {
   ): Promise<string | undefined>
   /** The ACP model option cannot name every selection the CLI resolves, so the launch line carries it. */
   launchesWithModel?: true
+  /** Extra structured launch seed option ids this spec's launch args carry or accept. */
+  launchSeedOptionIds?: readonly string[]
   /** Applied after the account and user environment. */
   env: Readonly<Record<string, string>>
   /** Process spawn working directory when the agent process must not start in the session's `cwd`. */

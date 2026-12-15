@@ -1,7 +1,7 @@
 import {
   acpEffortOption,
   acpInteractionModeValue,
-  acpListedModels,
+  acpRawListedModels,
   acpSelectByCategory,
   acpSelectChoices
 } from './acp-select-choices'
@@ -48,15 +48,16 @@ export function resolveAcpOptionWrite(
   }
   if (key === 'model') {
     const option = acpSelectByCategory(configOptions, 'model')
-    const rawModels = acpListedModels(option, models)
+    const rawModels = acpRawListedModels(option, models)
+    const serverValue = dialect.serverModelId?.(value, rawModels) ?? value
     const rawCurrent = (option?.currentValue ?? models?.currentModelId) || undefined
     const families = dialect.modelVariantFamilies
     const resolved =
-      families?.resolveModelId(value, undefined, rawModels, rawCurrent) ??
-      (families && option && models && !rawModels.some(({ id }) => id === value)
-        ? groupedFamilySelector(families, value, option, models)
+      families?.resolveModelId(serverValue, undefined, rawModels, rawCurrent) ??
+      (families && option && models && !rawModels.some(({ id }) => id === serverValue)
+        ? groupedFamilySelector(families, serverValue, option, models)
         : null)
-    const model = resolved ?? acpChatModel(dialect, value, option)
+    const model = resolved ?? acpChatModel(dialect, serverValue, option)
     return option
       ? { method: 'config', configId: option.id, value: model }
       : models
@@ -70,7 +71,7 @@ export function resolveAcpOptionWrite(
       return { method: 'config', configId: option.id, value: wireValue }
     }
     const modelOption = acpSelectByCategory(configOptions, 'model')
-    const rawModels = acpListedModels(modelOption, models)
+    const rawModels = acpRawListedModels(modelOption, models)
     const rawCurrent = (modelOption?.currentValue ?? models?.currentModelId) || undefined
     const currentFamily =
       rawCurrent &&
@@ -220,7 +221,7 @@ function groupedFamilySelector(
   option: SelectOption,
   models: SessionModelState
 ): string | null {
-  const efforts = families.efforts(family, acpListedModels(null, models))?.efforts
+  const efforts = families.efforts(family, acpRawListedModels(null, models))?.efforts
   if (!efforts?.length) {
     return null
   }

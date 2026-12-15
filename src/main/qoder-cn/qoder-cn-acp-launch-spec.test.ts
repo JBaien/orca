@@ -7,7 +7,10 @@ import {
 } from '../ai-vault/structured-sessions/history-row-ownership-lookup'
 import type { StructuredProviderSessionOwnership } from '../native-chat/agent-session-wire/host/structured-provider-session-ownership'
 import { REGISTERED_STRUCTURED_AGENTS } from '../agent-launch/agent-launch-support-place'
-import { structuredAgentRuntimeMetadata } from '../runtime/agent-session/installation/structured-agent-runtime-metadata'
+import {
+  structuredAgentRuntimeMetadata,
+  supportedStructuredSeedOptions
+} from '../runtime/agent-session/installation/structured-agent-runtime-metadata'
 import {
   agentSessionInstallCommand,
   agentSessionSetupFor,
@@ -44,37 +47,88 @@ describe('parseQoderCnModelListing', () => {
         id: 'auto',
         label: 'Auto',
         isDefault: true,
-        efforts: [],
-        effortsKnown: false
+        efforts: []
       },
       {
         id: 'qwen4-max',
         label: 'Qwen4-Max',
         isDefault: false,
-        efforts: [],
-        effortsKnown: false
+        efforts: [
+          { value: 'none', label: 'None' },
+          { value: 'low', label: 'Low' },
+          { value: 'high', label: 'High' },
+          { value: 'xhigh', label: 'Extra high' }
+        ],
+        defaultEffort: 'xhigh'
       },
       {
         id: 'DeepSeek-V4-Pro',
         label: 'DeepSeek-V4-Pro',
         isDefault: false,
-        efforts: [],
-        effortsKnown: false
+        efforts: [
+          { value: 'none', label: 'None' },
+          { value: 'high', label: 'High' },
+          { value: 'max', label: 'Max' }
+        ],
+        defaultEffort: 'high'
       }
     ])
   })
 
   it('marks bare Auto as default and returns an empty list for empty or warning-only output', () => {
     expect(parseQoderCnModelListing('MODEL\nAuto\nQwen4-Max\n')).toEqual([
-      { id: 'Auto', label: 'Auto', isDefault: true, efforts: [], effortsKnown: false },
-      { id: 'Qwen4-Max', label: 'Qwen4-Max', isDefault: false, efforts: [], effortsKnown: false }
+      { id: 'Auto', label: 'Auto', isDefault: true, efforts: [] },
+      {
+        id: 'Qwen4-Max',
+        label: 'Qwen4-Max',
+        isDefault: false,
+        efforts: [
+          { value: 'none', label: 'None' },
+          { value: 'low', label: 'Low' },
+          { value: 'high', label: 'High' },
+          { value: 'xhigh', label: 'Extra high' }
+        ],
+        defaultEffort: 'xhigh'
+      }
     ])
     expect(parseQoderCnModelListing('')).toEqual([])
     expect(parseQoderCnModelListing('MODEL\nWarning: no models available.\n')).toEqual([])
   })
+
+  it('keeps live effort discovery for models absent from the built-in metadata', () => {
+    expect(parseQoderCnModelListing('MODEL\nFuture-Model\n')).toEqual([
+      {
+        id: 'Future-Model',
+        label: 'Future-Model',
+        isDefault: false,
+        efforts: [],
+        effortsKnown: false
+      }
+    ])
+  })
 })
 
 describe('QODER_CN_LAUNCH_SPEC', () => {
+  it('passes allowed context windows to the ACP launch and ignores other values', () => {
+    expect(
+      QODER_CN_LAUNCH_SPEC.args({
+        fullAccess: false,
+        pluginDirs: [],
+        contextWindow: '400000'
+      })
+    ).toEqual(['--acp', '--context-window', '400000'])
+    expect(
+      QODER_CN_LAUNCH_SPEC.args({ fullAccess: false, pluginDirs: [], contextWindow: '123' })
+    ).toEqual(['--acp'])
+    expect(QODER_CN_LAUNCH_SPEC.launchSeedOptionIds).toEqual(['contextWindow'])
+    expect(
+      supportedStructuredSeedOptions('qoder-cn', {
+        model: 'Qwen4-Max',
+        contextWindow: '400000'
+      })
+    ).toEqual({ model: 'Qwen4-Max', contextWindow: '400000' })
+  })
+
   it('registers qoder-cn as a structured ACP chat agent without affecting qoder', () => {
     expect(acpLaunchSpecFor('qoder-cn')).toBe(QODER_CN_LAUNCH_SPEC)
     expect(REGISTERED_STRUCTURED_AGENTS).toContain('qoder-cn')

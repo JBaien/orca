@@ -114,7 +114,7 @@ export function AgentLaunchChoiceEditor({
           liveCatalog={liveCatalog}
           usesSeedModels={usesSeedModels}
           onOpenChange={onOpenChange}
-          optionIds={['effort']}
+          optionIds={['effort', 'contextWindow']}
           onSelect={(patch) => commit(patch)}
         />
         {permission ? (

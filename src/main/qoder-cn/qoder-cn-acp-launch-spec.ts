@@ -4,6 +4,11 @@ import { QODER_CN_ACP_DIALECT } from '../acp/acp-dialects/qoder-cn-dialect'
 import { directoryAccountBinding } from '../acp/launch/acp-account-binding'
 import { deliverAppendSystemPromptFileInstructions } from '../acp/launch/acp-instructions'
 import type { AgentSessionModelOption } from '../../shared/agent-session/options/model-catalog/agent-session-model-option'
+import {
+  isQoderCnContextWindow,
+  qoderCnEffortChoices,
+  qoderCnModelMetadata
+} from '../../shared/agent-session/options/catalog-providers/qoder-cn-model-metadata'
 import { agentSessionSetupFor } from '../../shared/agent-session/lifecycle/launch/agent-session-setup-commands'
 import { stripAnsiEscapeSequences } from '../../shared/terminal/protocol/escape/ansi-escape-sequences'
 import {
@@ -58,13 +63,14 @@ export function parseQoderCnModelListing(stdout: string): AgentSessionModelOptio
     if (!parsed || models.has(parsed.id)) {
       continue
     }
+    const metadata = qoderCnModelMetadata(parsed.label) ?? qoderCnModelMetadata(parsed.id)
     models.set(parsed.id, {
       id: parsed.id,
       label: parsed.label,
       isDefault: parsed.id.toLowerCase() === 'auto',
-      efforts: [],
-      // `--list-models` omits reasoning effort options; live chats establish them.
-      effortsKnown: false
+      efforts: metadata ? qoderCnEffortChoices(metadata.efforts) : [],
+      ...(metadata?.defaultEffort ? { defaultEffort: metadata.defaultEffort } : {}),
+      ...(metadata ? {} : { effortsKnown: false })
     })
   }
   return [...models.values()]
@@ -99,7 +105,11 @@ export function qoderCnInstallDirectories(
 export const QODER_CN_LAUNCH_SPEC: AcpLaunchSpec = {
   agent: 'qoder-cn',
   command: 'qoderclicn',
-  args: () => ['--acp'],
+  args: ({ contextWindow }) => [
+    '--acp',
+    ...(isQoderCnContextWindow(contextWindow) ? ['--context-window', contextWindow] : [])
+  ],
+  launchSeedOptionIds: ['contextWindow'],
   env: {},
   dialect: QODER_CN_ACP_DIALECT,
   loginCommand: agentSessionSetupFor('qoder-cn')?.loginCommand ?? [],

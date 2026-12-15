@@ -64,8 +64,7 @@ function disambiguateGroupedModelLabels(
   }))
 }
 
-/** The model select's choices, or the legacy model list when the agent offers no select. */
-export function acpListedModels(
+function rawListedModels(
   modelOption: SelectOption | null,
   models: SessionModelState | null
 ): ListedModelChoice[] {
@@ -78,6 +77,66 @@ export function acpListedModels(
           ...(model.description ? { description: model.description } : {})
         })) ?? [])
   )
+}
+
+/** The server's own listed model values, before any Orca-facing id mapping. */
+export function acpRawListedModels(
+  modelOption: SelectOption | null,
+  models: SessionModelState | null
+): ListedModelChoice[] {
+  return rawListedModels(modelOption, models)
+}
+
+/** Whether the server itself lists this exact model value, before any Orca-facing mapping. */
+export function acpListsRawModelId(
+  modelOption: SelectOption | null,
+  models: SessionModelState | null,
+  value: string
+): boolean {
+  return rawListedModels(modelOption, models).some((row) => row.id === value)
+}
+
+function canonicalizeListedRows(
+  rows: readonly ListedModelChoice[],
+  canonicalModelId: NonNullable<AcpDialect['canonicalModelId']>
+): ListedModelChoice[] {
+  const canonicals = rows.map((row) => canonicalModelId(row))
+  const counts = new Map<string, number>()
+  for (const canonical of canonicals) {
+    counts.set(canonical, (counts.get(canonical) ?? 0) + 1)
+  }
+  // A name several models share stays under their server ids so a pick of that name is refused.
+  return rows.map((row, index) => ({
+    ...row,
+    id: counts.get(canonicals[index]!) === 1 ? canonicals[index]! : row.id
+  }))
+}
+
+/** The model select's choices, or the legacy model list when the agent offers no select. */
+export function acpListedModels(
+  modelOption: SelectOption | null,
+  models: SessionModelState | null,
+  dialect?: Pick<AcpDialect, 'canonicalModelId'>
+): ListedModelChoice[] {
+  const rows = rawListedModels(modelOption, models)
+  return dialect?.canonicalModelId
+    ? uniqueListedModels(canonicalizeListedRows(rows, dialect.canonicalModelId))
+    : rows
+}
+
+/** The Orca-facing id a raw current model value names, when the dialect maps listed ids. */
+export function acpCanonicalCurrentModelId(
+  modelOption: SelectOption | null,
+  models: SessionModelState | null,
+  dialect: Pick<AcpDialect, 'canonicalModelId'> | undefined,
+  value: string | undefined
+): string | undefined {
+  if (!value || !dialect?.canonicalModelId) {
+    return value
+  }
+  const raw = rawListedModels(modelOption, models)
+  const index = raw.findIndex((row) => row.id === value)
+  return index !== -1 ? canonicalizeListedRows(raw, dialect.canonicalModelId)[index]!.id : value
 }
 
 /** The options with a mode the agent reported apart from them; null when it lists no mode select. */
@@ -105,6 +164,14 @@ export function acpSelectByCategory(
 }
 
 /** An agent may list an on/off thinking switch beside its effort levels; effort is the longer menu. */
+export function acpSelectById(
+  options: readonly SessionConfigOption[],
+  id: string | undefined
+): SelectOption | null {
+  const option = id ? options.find((entry) => entry.id === id) : undefined
+  return option?.type === 'select' ? option : null
+}
+
 export function acpEffortOption(options: readonly SessionConfigOption[]): SelectOption | null {
   let effort: SelectOption | null = null
   for (const option of options) {

@@ -135,12 +135,23 @@ export function acpConfiguredSelection(
   listed: readonly AgentSessionModelOption[],
   effort?: string
 ): Readonly<{ model?: string; effort?: string }> | undefined {
+  const canonical = (model: { modelId: string; name: string }) =>
+    dialect.canonicalModelId?.({ id: model.modelId, label: model.name }) ?? model.modelId
   // Agents that list models only through config options (DSH) name a listed id directly.
-  const modelId =
+  const matched =
     configured && available?.length
-      ? available.find((model) => model.modelId === configured || model.name === configured)
-          ?.modelId
-      : configured
+      ? available.find(
+          (model) =>
+            model.modelId === configured ||
+            model.name === configured ||
+            canonical(model) === configured
+        )
+      : undefined
+  const modelId = matched
+    ? canonical(matched)
+    : configured
+      ? (dialect.canonicalModelId?.({ id: configured, label: configured }) ?? configured)
+      : undefined
   if (!modelId) {
     return undefined
   }

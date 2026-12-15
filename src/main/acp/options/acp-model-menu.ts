@@ -1,4 +1,5 @@
 import {
+  acpCanonicalCurrentModelId,
   acpEffortOption,
   acpListedModels,
   acpSelectByCategory,
@@ -26,7 +27,11 @@ type SelectOption = Extract<SessionConfigOption, { type: 'select' }>
 export function acpModelMenuModels(input: {
   dialect: Pick<
     AcpDialect,
-    'modelEfforts' | 'familyEfforts' | 'modelVariantFamilies' | 'wireEffortValue'
+    | 'modelEfforts'
+    | 'familyEfforts'
+    | 'modelVariantFamilies'
+    | 'wireEffortValue'
+    | 'canonicalModelId'
   >
   modelOption: SelectOption | null
   effortOption: SelectOption | null
@@ -41,15 +46,16 @@ export function acpModelMenuModels(input: {
         ...(choice.description ? { description: choice.description } : {})
       }))
     : []
-  const rawModels = acpListedModels(modelOption, state)
+  const rawModels = acpListedModels(modelOption, state, dialect)
   const listed = dialect.modelVariantFamilies
     ? dialect.modelVariantFamilies.collapseChoices(rawModels)
     : rawModels
   const availableModels = state?.availableModels ?? []
   const availableById = new Map<string, ModelInfo>()
   for (const entry of availableModels) {
-    if (!availableById.has(entry.modelId)) {
-      availableById.set(entry.modelId, entry)
+    const id = dialect.canonicalModelId?.({ id: entry.modelId, label: entry.name }) ?? entry.modelId
+    if (!availableById.has(id)) {
+      availableById.set(id, entry)
     }
   }
   const variantEffortsByFamily = dialect.modelVariantFamilies?.effortsByFamily?.(rawModels)
@@ -123,17 +129,26 @@ function idSelect(
 }
 
 export function acpCurrentModelAndEffort(
-  dialect: Pick<AcpDialect, 'invalidOptionValue' | 'modelVariantFamilies' | 'wireEffortValue'>,
+  dialect: Pick<
+    AcpDialect,
+    'invalidOptionValue' | 'modelVariantFamilies' | 'wireEffortValue' | 'canonicalModelId'
+  >,
   configOptions: readonly SessionConfigOption[],
   state: SessionModelState | null
 ): { model: string | undefined; effort: string | undefined } {
   const modelOption = acpSelectByCategory(configOptions, 'model')
   const effortOption = acpEffortOption(configOptions)
   const raw = (modelOption?.currentValue ?? state?.currentModelId) || undefined
-  const valid = raw && !dialect.invalidOptionValue?.('model', raw) ? raw : undefined
+  const valid =
+    raw && !dialect.invalidOptionValue?.('model', raw)
+      ? acpCanonicalCurrentModelId(modelOption, state, dialect, raw)
+      : undefined
   const split =
     valid && dialect.modelVariantFamilies
-      ? dialect.modelVariantFamilies.splitCurrent(valid, acpListedModels(modelOption, state))
+      ? dialect.modelVariantFamilies.splitCurrent(
+          valid,
+          acpListedModels(modelOption, state, dialect)
+        )
       : null
   const rawEffort = effortOption?.currentValue
   const effort = rawEffort !== undefined ? toOrcaEffort(dialect, rawEffort) : split?.effort
@@ -144,7 +159,7 @@ export function acpCurrentModelAndEffort(
 }
 
 export function acpVariantModelEfforts(
-  dialect: Pick<AcpDialect, 'invalidOptionValue' | 'modelVariantFamilies'>,
+  dialect: Pick<AcpDialect, 'invalidOptionValue' | 'modelVariantFamilies' | 'canonicalModelId'>,
   configOptions: readonly SessionConfigOption[],
   state: SessionModelState | null
 ) {
@@ -154,7 +169,7 @@ export function acpVariantModelEfforts(
   const modelOption = acpSelectByCategory(configOptions, 'model')
   const { model } = acpCurrentModelAndEffort(dialect, configOptions, state)
   return model
-    ? dialect.modelVariantFamilies.efforts(model, acpListedModels(modelOption, state))
+    ? dialect.modelVariantFamilies.efforts(model, acpListedModels(modelOption, state, dialect))
     : undefined
 }
 
@@ -192,6 +207,7 @@ export function buildAcpOptionsMenu(
     | 'invalidOptionValue'
     | 'fastConfigId'
     | 'wireEffortValue'
+    | 'canonicalModelId'
   >,
   configOptions: readonly SessionConfigOption[],
   state: SessionModelState | null,

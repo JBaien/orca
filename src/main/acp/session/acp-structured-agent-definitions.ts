@@ -20,6 +20,7 @@ export function isAcpStructuredOptionKey(key: string): boolean {
 
 export function acpStructuredAgentDefinition(spec: AcpLaunchSpec): StructuredAgentDefinition {
   const { agent, managedRuntime, hostBackend } = spec
+  const launchSeedOptionIds = new Set(spec.launchSeedOptionIds ?? [])
   return {
     agent,
     handleTransport: ACP_HANDLE_TRANSPORT,
@@ -53,6 +54,7 @@ export function acpStructuredAgentDefinition(spec: AcpLaunchSpec): StructuredAge
     restingOptions: {
       acceptsKey: (key) =>
         isAcpStructuredOptionKey(key) ||
+        launchSeedOptionIds.has(key) ||
         (spec.dialect.fastConfigId !== undefined && key === 'fastMode') ||
         (spec.dialect.interactionModes !== undefined && key === 'interactionMode'),
       // Populate catalogs from live agents.

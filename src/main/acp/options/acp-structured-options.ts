@@ -1,4 +1,10 @@
-import { acpEffortOption, acpSelectByCategory, acpWithCurrentMode } from './acp-select-choices'
+import {
+  acpEffortOption,
+  acpListsRawModelId,
+  acpSelectByCategory as selectOption,
+  acpSelectById as idSelectOption,
+  acpWithCurrentMode
+} from './acp-select-choices'
 import * as menu from './acp-model-menu'
 export type { AcpOptionWrite } from './acp-model-menu'
 import { acpInitializeForkSupport } from '../capabilities/acp-fork-support'
@@ -22,10 +28,6 @@ import type {
 } from '../generated/acp-protocol.generated'
 
 type SelectOption = Extract<SessionConfigOption, { type: 'select' }>
-
-function isSelect(option: SessionConfigOption): option is SelectOption {
-  return option.type === 'select'
-}
 
 export class AcpStructuredOptions {
   constructor(readonly dialect: AcpDialect = {}) {}
@@ -271,6 +273,9 @@ export class AcpStructuredOptions {
   write = (key: string, value: string): menu.AcpOptionWrite | null =>
     menu.resolveAcpOptionWrite(this.dialect, this.configOptions, this.models, key, value)
 
+  listsRawModel = (value: string): boolean =>
+    acpListsRawModelId(this.select('model'), this.models, value)
+
   /** Unrunnable Plan is refused, unrunnable Build skipped; only Orca's confirmed write proves the mode. */
   needsInteractionMode(value: string): boolean {
     const write = this.write('interactionMode', value)
@@ -348,12 +353,9 @@ export class AcpStructuredOptions {
 
   private effortOption = (): SelectOption | null => acpEffortOption(this.configOptions)
 
-  private idSelect(id: string | undefined): SelectOption | null {
-    const option = id ? this.configOptions.find((entry) => entry.id === id) : undefined
-    return option && isSelect(option) ? option : null
-  }
+  private idSelect = (id: string | undefined) => idSelectOption(this.configOptions, id)
 
   private select(category: string): SelectOption | null {
-    return acpSelectByCategory(this.configOptions, category)
+    return selectOption(this.configOptions, category)
   }
 }

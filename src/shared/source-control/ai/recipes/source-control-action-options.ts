@@ -43,7 +43,7 @@ function optionReachesChats(agent: TuiAgent, option: CatalogOption): boolean {
     !option.apply.composedIntoModel &&
     (isAgentSessionHandleProvider(agent)
       ? STRUCTURED_LAUNCH_SEED_OPTION_IDS.some((id) => id === option.id)
-      : option.id === 'effort')
+      : option.id === 'effort' || option.id === 'contextWindow')
   )
 }
 

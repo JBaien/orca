@@ -275,7 +275,6 @@ function launchModelValues(
       )
       if (explicitValue !== undefined) {
         if (
-          !model &&
           option.kind.type === 'select' &&
           option.kind.choices.length > 0 &&
           !launchAcceptsChoice(catalog, model, option, explicitValue)
