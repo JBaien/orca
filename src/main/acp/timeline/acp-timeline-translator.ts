@@ -59,12 +59,13 @@ export class AcpTimelineTranslator {
   private readonly started = new BoundedMap<string, true>({ maxEntries: 128 })
   readonly elicitations = new AcpUrlElicitations()
   readonly failures: AcpTurnFailures
-  private readonly context = new AcpContextTimeline()
+  readonly context = new AcpContextTimeline()
   protected activeTurn?: string
   /** Sees each live update of the session's own before it joins a turn. */
   beforeUpdate?: (update: SessionUpdate | undefined) => void
   /** Runs for a card this session's own agent opens live, before the card joins a turn. */
   beforeRequest?: (request: AcpSteerReadRequest) => void
+  onDispose?: () => void
   private readonly agentTurns: AcpAgentTurns
   private readonly updateContext: AcpPreparedSessionUpdateContext
 
@@ -102,6 +103,7 @@ export class AcpTimelineTranslator {
     this.backgroundTasks.clear()
     this.subagents.dispose()
     this.idleWork.clear()
+    this.onDispose?.()
   }
 
   publication = (): (() => void) | undefined => this.ownership.publication()

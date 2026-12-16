@@ -25150,6 +25150,7 @@
         "replyingToYouName": "Replying to <name>your message</name>"
       },
       "harnessSwitch": {
+        "contextWindowNewSession": "Context window saved; takes effect in new sessions",
         "pendingNextTurn": "Switches to {{agent}} for your next message",
         "queuedMessageSwitchesTo": "Queued message switches to {{agent}}",
         "thisServer": "this server",

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
 import { runtimeEnvironmentById } from '@/runtime/hosts/runtime-environment-catalog-index'
 import { forgetHostModelCatalogSnapshots } from '@/runtime/native-chat/model-catalogs/host-model-catalog-snapshots'
@@ -238,9 +239,11 @@ function HarnessSwitcherBody({
     () => resolveModelCliUpdatePrompt(displayedCliUpdate, listedModelIds, searchQuery),
     [displayedCliUpdate, listedModelIds, searchQuery]
   )
+  const activeEntry = chatEntries.find((entry) => entry.agent === activeAgent)
   const value = useMemo(
-    () => harnessSwitcherValue(pickedTargetSelection, activeAgent, live),
-    [pickedTargetSelection, activeAgent, live]
+    () =>
+      harnessSwitcherValue(pickedTargetSelection, activeAgent, live, activeEntry?.choices?.options),
+    [pickedTargetSelection, activeAgent, live, activeEntry?.choices?.options]
   )
   // Every pick goes on the draft the next send carries; the running agent's also applies now.
   // The surface (Enter, Use) is ignored: the composer only closes, it never opens anything.
@@ -288,6 +291,24 @@ function HarnessSwitcherBody({
       : undefined
     // Applied once the pick is saved, so a refused one changes nothing.
     const writes = liveHarnessPick(picked, live)
+    const nextContextWindow =
+      (picked?.contextWindow ?? chat?.choices.options?.contextWindow) &&
+      !live.some((row) => row.id === 'contextWindow')
+        ? (picked?.contextWindow ?? chat?.choices.options?.contextWindow)
+        : undefined
+    if (nextContextWindow && nextContextWindow !== activeEntry?.choices?.options?.contextWindow) {
+      void useAppStore.getState().updateSettings({
+        agentDefaults: {
+          [agent]: { options: { contextWindow: nextContextWindow } }
+        }
+      } as never)
+      toast.info(
+        t(
+          'components.native-chat.harnessSwitch.contextWindowNewSession',
+          'Context window saved; takes effect in new sessions'
+        )
+      )
+    }
     lastSwitch.current = harnessSwitch.switchTo(agent).then((saved) => {
       if (saved) {
         writes.forEach(([row, next]) => onSetOption(row, next))
@@ -308,6 +329,7 @@ function HarnessSwitcherBody({
       variant="switcher"
       inPopover
       effortDefault={false}
+      pendingIds={pendingIds}
       agentDisabledReason={agentDisabledReason}
       onPaneChange={onPaneChange}
       onSearchQueryChange={setSearchQuery}

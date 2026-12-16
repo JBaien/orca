@@ -24029,6 +24029,7 @@
         "turnedOff_other": "已关闭巡视：最近 {{count}} 次巡视均失败。可在设置中重新开启。"
       },
       "harnessSwitch": {
+        "contextWindowNewSession": "上下文大小已保存，新会话中生效",
         "pendingNextTurn": "发送下一条消息时将切换到 {{agent}}",
         "queuedMessageSwitchesTo": "排队的消息将切换到 {{agent}}",
         "thisServer": "此服务器",

@@ -56,7 +56,7 @@ export function switchModelLabel(
 }
 
 // What a pick carries; other live rows (permission, mode) keep their own controls.
-const PICKED_IDS = new Set(['model', 'effort', 'fastMode', 'serviceTier'])
+const PICKED_IDS = new Set(['model', 'effort', 'fastMode', 'serviceTier', 'contextWindow'])
 
 const descriptorValue = (row: SessionOptionDescriptor): string | undefined =>
   row.kind.type === 'boolean'
@@ -67,18 +67,24 @@ const descriptorValue = (row: SessionOptionDescriptor): string | undefined =>
 export function harnessSwitcherValue(
   picked: StructuredAgentSessionTargetSelection | undefined,
   activeAgent: string,
-  live: readonly SessionOptionDescriptor[]
+  live: readonly SessionOptionDescriptor[],
+  fallbackOptions?: Readonly<Record<string, string>>
 ): AgentPickerDraft | undefined {
   const { model, ...options } = picked
     ? (picked.options ?? {})
-    : Object.fromEntries(
-        live.flatMap((row) => {
-          const value = descriptorValue(row)
-          return value && PICKED_IDS.has(row.id) && row.valueSource !== 'unknown'
-            ? [[row.id, value]]
-            : []
-        })
-      )
+    : {
+        ...(fallbackOptions?.contextWindow && !live.some((row) => row.id === 'contextWindow')
+          ? { contextWindow: fallbackOptions.contextWindow }
+          : {}),
+        ...Object.fromEntries(
+          live.flatMap((row) => {
+            const value = descriptorValue(row)
+            return value && PICKED_IDS.has(row.id) && row.valueSource !== 'unknown'
+              ? [[row.id, value]]
+              : []
+          })
+        )
+      }
   const agent = picked?.agent ?? activeAgent
   if (!isTuiAgent(agent)) {
     return undefined

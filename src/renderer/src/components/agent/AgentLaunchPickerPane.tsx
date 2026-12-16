@@ -148,6 +148,7 @@ export function AgentLaunchPickerPane(
       searchSlot={props.searchSlot}
       effortSlot={props.effortSlot}
       effortDefault={props.effortDefault}
+      pendingIds={props.pendingIds}
       density={props.variant === 'switcher' ? 'switcher' : 'model'}
       search={{
         entries: searchEntries,

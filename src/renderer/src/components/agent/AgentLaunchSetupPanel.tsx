@@ -76,6 +76,7 @@ export type AgentLaunchSetupPanelProps = {
   /** Select mode: a column right of the models that takes effort and speed out of the footer. */
   effortSlot?: HTMLElement | null
   effortDefault?: boolean
+  pendingIds?: ReadonlySet<string>
   /** Row and search bar density; `switcher` matches the in-chat switcher mock. */
   density?: 'model' | 'switcher'
   /** Switcher pane showing an agent other than the committed one: suppress ✓ until a model is picked. */
@@ -84,11 +85,9 @@ export type AgentLaunchSetupPanelProps = {
   browseOnTab?: boolean
 }
 
-const unframed = (pane: ReactNode) => pane
-
 export function AgentLaunchSetupPanel(props: AgentLaunchSetupPanelProps) {
   const { entry, draft, getDraft, disabled, search, browsing = false, mode = 'launch' } = props
-  const frame = props.frame ?? unframed
+  const frame = props.frame ?? ((pane: ReactNode) => pane)
   const density = props.density ?? 'model'
   const isSwitcher = density === 'switcher'
   const t = useTranslate()
@@ -201,7 +200,7 @@ export function AgentLaunchSetupPanel(props: AgentLaunchSetupPanelProps) {
   ) : null
   return (
     <div
-      className={`flex w-full flex-col ${frame === unframed ? 'min-h-0' : 'shrink-0'}`}
+      className={`flex w-full flex-col ${props.frame ? 'shrink-0' : 'min-h-0'}`}
       data-agent-launch-setup=""
       onKeyDownCapture={(event) => {
         if (mode === 'launch' && isScreenSubmitShortcut(event)) {
@@ -370,7 +369,7 @@ export function AgentLaunchSetupPanel(props: AgentLaunchSetupPanelProps) {
         <>
           <AgentLaunchSetupSelectFooter
             {...{ entry, draft, optionRows, currentModel, installed, searching, disabled }}
-            {...{ density, onEdit: editDraft }}
+            {...{ density, onEdit: editDraft, pendingIds: props.pendingIds }}
             effortSlot={isSwitcher ? null : props.effortSlot}
           >
             {props.children}
@@ -388,7 +387,7 @@ export function AgentLaunchSetupPanel(props: AgentLaunchSetupPanelProps) {
           {installed && !searching && optionRows.length > 0 ? (
             <div className="shrink-0 px-2.5 py-1.5">
               <AgentLaunchSetupOptionBar
-                {...{ entry, optionRows, currentModel }}
+                {...{ entry, optionRows, currentModel, pendingIds: props.pendingIds }}
                 onEdit={editDraft}
               />
             </div>

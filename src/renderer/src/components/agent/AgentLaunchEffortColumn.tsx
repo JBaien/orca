@@ -34,17 +34,22 @@ const isSpeed = (descriptor: SessionOptionDescriptor): boolean =>
   ((descriptor.kind.type === 'boolean' && descriptor.id === 'fastMode') ||
     speedButtonTiers(descriptor) !== null)
 
+const NO_PENDING_IDS: ReadonlySet<string> = new Set()
+
 const ROW =
   'flex h-7 w-full shrink-0 items-center gap-2 rounded-md px-2 text-left text-[13px] outline-none transition-colors hover:bg-foreground/6 focus-visible:bg-foreground/6 disabled:pointer-events-none disabled:opacity-45'
 
 /** The picker's effort column: one radio row per level, then Fast and Ultracode as switches. */
 export function AgentLaunchEffortColumn({
   options,
+  pendingIds,
   onSet
 }: {
   options: readonly SessionOptionDescriptor[]
+  pendingIds?: ReadonlySet<string>
   onSet: (descriptor: SessionOptionDescriptor, value: SessionOptionValue) => void
 }): React.JSX.Element {
+  const pending = pendingIds ?? NO_PENDING_IDS
   const effort = options.find(isEffortLevels)
   const speed = options.filter(isSpeed)
   const rest = options.filter((option) => !isEffortLevels(option) && !isSpeed(option))
@@ -58,7 +63,11 @@ export function AgentLaunchEffortColumn({
         {say('effort')}
       </div>
       {effort ? (
-        <EffortLevels descriptor={effort} onSet={(value) => onSet(effort, value)} />
+        <EffortLevels
+          descriptor={effort}
+          busy={pending.has(effort.id)}
+          onSet={(value) => onSet(effort, value)}
+        />
       ) : (
         <p className="px-2 py-1 text-xs leading-5 text-muted-foreground">{say('noEffortLevels')}</p>
       )}
@@ -68,6 +77,7 @@ export function AgentLaunchEffortColumn({
             <SpeedRow
               key={descriptor.id}
               descriptor={descriptor}
+              busy={pending.has(descriptor.id)}
               onSet={(value) => onSet(descriptor, value)}
             />
           ))}
@@ -78,7 +88,7 @@ export function AgentLaunchEffortColumn({
           <NativeChatSessionOptionRows
             options={rest}
             shownReason={null}
-            pendingIds={new Set()}
+            pendingIds={pending}
             divided={false}
             layout="menu"
             onSet={onSet}
@@ -92,9 +102,11 @@ export function AgentLaunchEffortColumn({
 
 function EffortLevels({
   descriptor,
+  busy,
   onSet
 }: {
   descriptor: SessionOptionDescriptor
+  busy: boolean
   onSet: (value: string) => void
 }): React.JSX.Element {
   const choices = descriptor.kind.type === 'select' ? descriptor.kind.choices : []
@@ -106,7 +118,7 @@ function EffortLevels({
   if (current !== undefined && !ultracodeOn && current !== remembered) {
     setRemembered(current)
   }
-  const off = !descriptor.settable || isReadOnlySessionOptionValue(descriptor)
+  const off = !descriptor.settable || isReadOnlySessionOptionValue(descriptor) || busy
   const level = ultracodeOn
     ? effortLevelUnderUltracode(stops, remembered)
     : (current ?? stops.find((stop) => stop.value === TEXT_ACTION_DEFAULT_MODEL)?.value)
@@ -174,12 +186,14 @@ function EffortLevels({
 
 function SpeedRow({
   descriptor,
+  busy,
   onSet
 }: {
   descriptor: SessionOptionDescriptor
+  busy: boolean
   onSet: (value: SessionOptionValue) => void
 }): React.JSX.Element | null {
-  const off = !descriptor.settable
+  const off = !descriptor.settable || busy
   if (descriptor.kind.type === 'boolean') {
     return (
       <SwitchRow

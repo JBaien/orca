@@ -28,6 +28,8 @@ const AgentLaunchPromptComposer = lazy(() =>
   import('./AgentLaunchPromptComposer').then((m) => ({ default: m.AgentLaunchPromptComposer }))
 )
 
+const NO_PENDING_IDS: ReadonlySet<string> = new Set()
+
 export type AgentLaunchSetupFooterHandle = { launch: (surface: AgentPickerSurface) => void }
 
 /** Chat and Terminal split the row. The filled button is the one Enter commits. */
@@ -205,6 +207,7 @@ export function AgentLaunchSetupSelectFooter({
   disabled,
   density = 'model',
   effortSlot,
+  pendingIds,
   onEdit,
   children
 }: {
@@ -218,6 +221,7 @@ export function AgentLaunchSetupSelectFooter({
   density?: 'model' | 'switcher'
   /** The column beside the models; effort and speed go there, so the tray holds only the rest. */
   effortSlot?: HTMLElement | null
+  pendingIds?: ReadonlySet<string>
   onEdit: (edit: AgentPickerEdit) => void
   children?: ReactNode
 }): React.JSX.Element | null {
@@ -225,7 +229,7 @@ export function AgentLaunchSetupSelectFooter({
     return (
       <div className="flex h-[38px] shrink-0 flex-col justify-center border-t border-border px-2.5">
         <AgentLaunchSetupOptionBar
-          {...{ entry, currentModel, onEdit }}
+          {...{ entry, currentModel, pendingIds, onEdit }}
           optionRows={installed ? optionRows : []}
           alwaysShow
         />
@@ -239,6 +243,7 @@ export function AgentLaunchSetupSelectFooter({
       ? createPortal(
           <AgentLaunchEffortColumn
             options={optionRows}
+            pendingIds={pendingIds}
             onSet={(option, value) => {
               const edit = optionEdit(entry, option, value, currentModel)
               if (edit) {
@@ -272,6 +277,7 @@ export function AgentLaunchSetupSelectFooter({
               entry={entry}
               optionRows={optionRows}
               currentModel={currentModel}
+              pendingIds={pendingIds}
               onEdit={onEdit}
             />
           )}
@@ -290,12 +296,14 @@ export function AgentLaunchSetupOptionBar({
   optionRows,
   currentModel,
   alwaysShow,
+  pendingIds,
   onEdit
 }: {
   entry: AgentPickerEntry
   optionRows: readonly SessionOptionDescriptor[]
   currentModel: string | undefined
   alwaysShow?: boolean
+  pendingIds?: ReadonlySet<string>
   onEdit: (edit: AgentPickerEdit) => void
 }): React.JSX.Element | null {
   if (!optionRows.length && !alwaysShow) {
@@ -307,7 +315,7 @@ export function AgentLaunchSetupOptionBar({
         <NativeChatSessionOptionRows
           options={optionRows}
           shownReason={null}
-          pendingIds={new Set()}
+          pendingIds={pendingIds ?? NO_PENDING_IDS}
           divided={false}
           layout="inline"
           onSet={(option, value) => {

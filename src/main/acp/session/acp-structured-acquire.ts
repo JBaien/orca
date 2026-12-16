@@ -1,5 +1,6 @@
 // Publish and track the child before handshaking so startup cancellation can reach it.
 
+import { attachQoderCnContextUsageWatcher } from '../../qoder-cn/qoder-cn-context-usage-event'
 import { initializeAcpStructuredSession } from './start/acp-structured-handshake'
 import { acpLaunchAccountProof } from './start/acp-launch-account-proof'
 import '../../native-chat/agent-session-wire/providers/structured-agent-session-adapter'
@@ -222,6 +223,14 @@ export async function acquireAcpStructuredSession(input: {
           sessionId,
           reason: 'replay-too-large'
         })
+    })
+    attachQoderCnContextUsageWatcher({
+      agent: spec.agent,
+      env: spawnedLaunch.env,
+      args: spawnedLaunch.args,
+      sessionId: providerSessionId,
+      now,
+      lane
     })
     return lane
   }
